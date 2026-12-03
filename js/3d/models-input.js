@@ -20,13 +20,19 @@ export function mouse(K){
   const palm = dome(PI + gap, PI - 2 * gap, shellM);
   const inner = dome(0, PI * 2, K.plastic(0x0d0e10, .9)); inner.scale.multiplyScalar(.985); inner.material.side = T.DoubleSide;
   const slot = at(box(.78, .9, 2.3, K.plastic(0x0b0c0e, .8), .3), 0, 3.05, 2.5);
-  const shell = g(left, right, palm, inner, slot);
-  K.ex(shell, 0, 7.5, -1.5);
+  /* two thumb buttons on the left side, and the DPI button behind the wheel */
+  const side = K.plastic(0x3a4048, .35);
+  const thumbs = [1.0, -.5].map(z => at(box(.34, .5, 1.15, side, .14), -3.02, 1.55, z, 0, 0, .12));
+  const dpi = at(box(.5, .22, .62, K.plastic(0x1a1d21, .4), .1), 0, 3.5, .85, -.1, 0, 0);
+  const shell = g(left, right, palm, inner, slot, ...thumbs, dpi);
+  K.ex(shell, 0, 10.5, -3);
   K.label('mouse-buttons', shell, -2.2, 2.75, 1.0);
 
   const baseM = K.plastic(0x15181c, .7);
   const base = K.mesh(shape(new T.CylinderGeometry(1, 1, 1, 64)), baseM); base.scale.set(S[0], BASE, S[2]); base.position.y = BASE / 2;
   const glide = at(K.mesh(shape(new T.CylinderGeometry(1, 1, 1, 48)), K.plastic(0xe8e8e8, .3)), 0, .02, 0); glide.scale.set(2.6, .04, 4.9);
+  /* PTFE feet that let it slide */
+  const feet = K.inst(new T.CylinderGeometry(.55, .55, .05, 20), K.plastic(0xf4f4f0, .25), [[-1.6, -.01, 3.6], [1.6, -.01, 3.6], [0, -.01, -4.4]]);
 
   /* inside, on the circuit board */
   const board = at(box(4.4, .16, 8.6, K.tmat(K.pcbTex(4.4, 8.6, { seed: 3 }))), 0, BASE + .1, .2);
@@ -34,15 +40,19 @@ export function mouse(K){
   const led = at(box(.28, .28, .28, K.glow(0xff2a2a, 3)), 1.05, BASE + .32, -.2);
   const sw = x => g(at(box(.62, .55, 1.15, K.plastic(0x1d2126)), x, BASE + .45, 3.4), at(box(.22, .16, .22, K.plastic(0xd33b2a)), x, BASE + .8, 3.4));
   const mcu = at(K.chip(1.1, .18, 1.1, 'MCU'), .9, BASE + .27, -2.6);
+  /* the clock crystal and small capacitors */
+  const xtal = at(K.mesh(new T.CapsuleGeometry(.16, .4, 4, 12), K.metal(0xd0d4d8, .2)), -.8, BASE + .3, -2.6, 0, 0, PI / 2);
+  const bcaps = K.inst(new T.BoxGeometry(.22, .1, .14), K.plastic(0x6a5236, .5), [[-1.4, BASE + .23, -1.2], [-1.4, BASE + .23, -.6], [1.5, BASE + .23, .8], [1.5, BASE + .23, 1.3], [.1, BASE + .23, -3.6], [-.5, BASE + .23, -3.6]]);
   const wheel = at(cyl(.85, .85, .58, K.tmat(K.stripes('#24272b', '#101214', 22, .45), { roughness: .9 }), 48), 0, 2.75, 2.5, 0, 0, PI / 2);
   K.spin(wheel, 'y', .6);
   const posts = [-.42, .42].map(x => at(box(.14, 2.1, .7, K.plastic(0x9aa3ab)), x, 1.65, 2.5));
   const enc = at(box(.5, .7, .9, K.plastic(0x1a1d21)), .72, 2.55, 2.5);
+  const wheelG = g(wheel, ...posts, enc); K.ex(wheelG, 0, 4.8, 0);
   const cable = K.tube([[0, 1.1, 5.6], [0, 1.0, 7], [.4, .5, 8.5], [1.4, .3, 10.5]], .18, K.rubber(0x1d1f22), 48, 8);
   K.label('mouse-wheel', wheel, 0, .85, 0);
   K.label('mouse-sensor', sensor, 0, .25, 0, true);
   K.label('mouse-controller', mcu, 0, .1, 0, true);
-  const m = g(base, glide, board, sensor, led, sw(-1.3), sw(1.3), mcu, wheel, ...posts, enc, cable, shell);
+  const m = g(base, glide, feet, board, sensor, led, sw(-1.3), sw(1.3), mcu, xtal, bcaps, wheelG, cable, shell);
   m.userData.view = [1.0, 1.15, -1.25];
   return m;
 }
@@ -79,12 +89,27 @@ export function keyboard(K){
     x.fillStyle = '#e8e8e8'; keys.forEach(k => { x.fillRect((k[0] + k[2] / 2) * sx - 5, (k[1] + .5) * sz - 3, 10, 6); });
   }), { roughness: .6 })), 0, 1.37, 0);
   const mcu = at(K.chip(1.6, .2, 1.6, 'KB\nMCU'), (19.5 * u) + x0 + 1.5, 1.54, z0 + .5 * u);
-  const plate = at(box(W + .3, .12, D + .3, K.metal(0x3a3f46, .45)), 0, 1.52, 0);
+  /* the steel plate the switches clip into, screwed to the case; a diode beside every key on the board, so that
+     several keys pressed at once are read correctly */
+  const plateBox = at(box(W + .3, .12, D + .3, K.metal(0x3a3f46, .45)), 0, 1.52, 0);
+  const screws = K.inst(new T.CylinderGeometry(.22, .22, .1, 16), K.metal(0xb8c0c8, .3), [[-W / 2, 1.62, -D / 2], [W / 2, 1.62, -D / 2], [-W / 2, 1.62, D / 2], [W / 2, 1.62, D / 2],
+    [0, 1.62, -D / 2], [0, 1.62, D / 2], [-W / 4, 1.62, D / 2], [W / 4, 1.62, -D / 2]]);
+  const plate = g(plateBox, screws);
+  const diodes = K.inst(new T.BoxGeometry(.32, .08, .14), K.plastic(0x101113, .4), keys.map(k => [kx(k) + .55, 1.48, kz(k) + .5]));
 
   /* switches and keycaps: one InstancedMesh per keycap width, the legends one texture */
   const capM = K.plastic(0x2c3036, .62), modM = K.plastic(0x202328, .62);
-  const sw = K.inst(new T.BoxGeometry(1.4, .75, 1.4), K.plastic(0x2a2d33, .5), keys.map(k => [kx(k), 1.96, kz(k)]));
+  /* a switch: black bottom housing, grey top housing, red stem (the part a keycap presses) */
+  const sw = K.inst(new T.BoxGeometry(1.4, .45, 1.4), K.plastic(0x1b1d21, .5), keys.map(k => [kx(k), 1.8, kz(k)]));
+  const swTop = K.inst(new T.BoxGeometry(1.32, .38, 1.32), K.plastic(0x4f565e, .4), keys.map(k => [kx(k), 2.21, kz(k)]));
   const stems = K.inst(new T.BoxGeometry(.4, .3, .4), K.plastic(0xc8352b, .5), keys.map(k => [kx(k), 2.45, kz(k)]));
+  /* stabilisers under the long keys: a wire between two small housings keeps the key level */
+  const stabH = [], stabW = [];
+  keys.forEach(k => {
+    if (k[2] >= 2){ const d = k[2] * u / 2 - .9; stabH.push([kx(k) - d, 1.85, kz(k)], [kx(k) + d, 1.85, kz(k)]); stabW.push([kx(k), 1.66, kz(k) + .55, 0, 0, 0, 2 * d, 1, 1]); }
+    else if (k[4] === 2){ const d = u - .9; stabH.push([kx(k), 1.85, kz(k) - d], [kx(k), 1.85, kz(k) + d]); stabW.push([kx(k) + .55, 1.66, kz(k), 0, PI / 2, 0, 2 * d, 1, 1]); }
+  });
+  const stabs = g(K.inst(new T.BoxGeometry(.5, .5, .9), K.plastic(0x15171a, .5), stabH), K.inst(new T.BoxGeometry(1, .08, .08), K.metal(0xd0d4d8, .2), stabW));
   const byW = {};
   keys.forEach(k => { const key = k[2] + 'x' + k[4], mod = k[3].length > 1 && !/^F\d|^\d$/.test(k[3]) || k[3] === '';
     (byW[key + (mod ? 'm' : '')] = byW[key + (mod ? 'm' : '')] || { k, mod, list: [] }).list.push([kx(k), 2.42, kz(k)]); });
@@ -113,15 +138,16 @@ export function keyboard(K){
   const cable = K.tube([[0, .7, -D / 2 - .9], [0, .6, -D / 2 - 4], [-2, .4, -D / 2 - 8], [-6, .3, -D / 2 - 10]], .22, K.rubber(0x1d1f22), 40, 8);
   const usb = at(g(box(1.4, .8, 2.6, K.plastic(0x1d1f22, .5), .2), at(box(1.2, .45, 1.2, K.metal(0xc0c6cc, .3)), 0, 0, -1.8)), -7, .3, -D / 2 - 10.3, 0, PI / 2.6, 0);
 
-  const switches = g(sw, stems); K.ex(switches, 0, 5.2, 0);
-  K.ex(plate, 0, 2.8, 0); K.ex(caps, 0, 9.5, 0);
+  /* opened up, the layers fan out upwards and back, each clear of the one under it */
+  const switches = g(sw, swTop, stems, stabs); K.ex(switches, 0, 14, -13);
+  K.ex(plate, 0, 7, -6.5); K.ex(caps, 0, 21.5, -20);
   const kIdx = keys.findIndex(k => k[3] === 'K');
   const kLab = new T.Object3D(); kLab.position.set(kx(keys[kIdx]), 3.25, kz(keys[kIdx])); caps.add(kLab);
   K.label('kb-keys', kLab);
   K.label('kb-matrix', pcb, -8, .1, 2, true);
   K.label('kb-controller', mcu, 0, .1, 0, true);
   K.label('kb-usb', usb, 0, .4, 0);
-  const m = g(kcase, pcb, mcu, plate, switches, caps, ...leds, cable, usb);
+  const m = g(kcase, pcb, diodes, mcu, plate, switches, caps, ...leds, cable, usb);
   m.userData.view = [.35, 1.05, 1];
   return m;
 }
@@ -154,11 +180,14 @@ export function joystick(K){
   const housing = at(box(14, 2.6, 15.5, dark, .9), 0, 3.1, -.2);
   const ring = at(K.torus(3.3, .35, black, 12, 48), 0, 4.45, 0, PI / 2, 0, 0);
   const btn = (x, z, c) => g(at(cyl(.55, .6, .5, K.plastic(c, .35), 24), x, 4.55, z), at(cyl(.75, .75, .1, black, 24), x, 4.4, z));
-  const top = g(housing, ring, btn(-4.6, 4.8, 0xd33b2a), btn(-2.6, 5.7, 0x2b6fd6), btn(4.6, 4.8, 0x2bb673), btn(2.6, 5.7, 0xe0b021));
-  K.ex(top, 0, 5.5, 0);
+  /* a throttle slider on the left of the base */
+  const throttle = g(at(box(.5, .12, 5.2, K.plastic(0x101113, .6)), 0, 0, 0), at(box(1.3, .9, 1.0, K.plastic(0x3a4048, .45), .25), 0, .45, .8));
+  throttle.position.set(-5.4, 4.45, -2.6);
+  const top = g(housing, ring, throttle, btn(-4.6, 4.8, 0xd33b2a), btn(-2.6, 5.7, 0x2b6fd6), btn(4.6, 4.8, 0x2bb673), btn(2.6, 5.7, 0xe0b021));
+  K.ex(top, 0, 8, 0);
   const boot = K.lathe([[3.2, 0], [3.0, .5], [3.1, .8], [2.5, 1.3], [2.6, 1.6], [1.9, 2.1], [2.0, 2.4], [1.2, 3.0], [.9, 3.2]], K.rubber(0x141619), 48);
   boot.position.y = 4.4; boot.material.side = T.DoubleSide;
-  K.ex(boot, 0, 9, 0);
+  K.ex(boot, 0, 14.5, 0);
   /* the grip, tilted a little forward, with a trigger and buttons on top */
   const gripM = K.plastic(0x272b31, .6);
   const grip = K.mesh(new T.CapsuleGeometry(1.75, 7.5, 8, 24), gripM); grip.scale.set(1, 1, 1.25); grip.position.y = 5.4;
@@ -168,13 +197,18 @@ export function joystick(K){
   const fire = at(cyl(.55, .6, .5, K.plastic(0xd33b2a, .35), 20), .6, 11.25, -.6);
   const trigger = at(box(.8, 1.6, .7, K.plastic(0xd33b2a, .4), .3), 0, 8.4, 2.25, -.35, 0, 0);
   const stick = g(grip, palm, head, hat, fire, trigger); stick.position.y = 5.6; stick.rotation.x = -.1;
-  K.ex(stick, 0, 14, 0);
+  K.ex(stick, 0, 23, 0);
+  /* the spring that centres the stick, rubber feet, and the screws that hold the base together */
+  const spring = K.tube(Array.from({ length: 73 }, (_, i) => [Math.cos(i * .52) * .75, 2.55 + i * .018, Math.sin(i * .52) * .75]), .06, K.metal(0xd0d4d8, .2), 240, 6);
+  const feet = K.inst(new T.CylinderGeometry(.8, .8, .2, 20), K.rubber(), [[-6, -.05, -6.8], [6, -.05, -6.8], [-6, -.05, 6.8], [6, -.05, 6.8]]);
+  const bScrews = K.inst(new T.CylinderGeometry(.3, .3, .1, 16), K.metal(0xa0a8b0, .3), [[-6.6, 1.83, -7.6], [6.6, 1.83, -7.6], [-6.6, 1.83, 7.6], [6.6, 1.83, 7.6]]);
+  const caps = K.inst(new T.BoxGeometry(.3, .1, .16), K.plastic(0x6a5236, .5), Array.from({ length: 16 }, (_, i) => [1.4 + (i % 4) * .55, 2.0, -3.6 + Math.floor(i / 4) * .5]));
   const cable = K.tube([[0, .9, -8.5], [0, .7, -11], [3, .4, -14], [7, .3, -15]], .22, K.rubber(0x1d1f22), 40, 8);
   K.label('joy-stick', stick, 0, 7, 2.2);
   K.label('joy-buttons', top, 4.6, 4.85, 4.8);
   K.label('joy-sensors', s1, 2.9, 2.9, 0, true);
   K.label('joy-controller', mcu, 0, .1, 0, true);
-  const m = g(base, pcb, mcu, arcX, arcZ, shaft, s1, s2, top, boot, stick, cable);
+  const m = g(base, feet, bScrews, pcb, mcu, caps, arcX, arcZ, shaft, spring, s1, s2, top, boot, stick, cable);
   m.userData.view = [.8, .7, 1];
   return m;
 }
@@ -210,8 +244,13 @@ export function gamepad(K){
   });
   const home = g(at(cyl(.45, .45, .25, K.plastic(0x3a3f46, .35), 24), 0, Y, -3.4), at(K.torus(.5, .06, K.glow(0xffffff, 1.2), 6, 32), 0, Y + .08, -3.4, PI / 2, 0, 0));
   const shoulder = s => g(at(box(3.6, .8, 1.1, dM, .35), s * 5.3, 3.0, -4.35), at(box(2.4, 1.6, 1.8, K.plastic(0x22262b, .5), .5), s * 5.6, 2.0, -4.1, .25, 0, 0));
-  const topShell = g(top, dpad, ...face, home, shoulder(-1), shoulder(1));
-  K.ex(topShell, 0, 7, -10.5);
+  /* the small Share and Options buttons, a light bar along the top edge, a speaker grille and the headphone socket */
+  const smallBtn = s => at(box(.32, .25, .62, K.plastic(0x1a1d21, .45), .1), s * 2.4, Y + .05, -2.6);
+  const lightBar = g(...[-1, 1].map(s => at(box(2.6, .2, .2, K.glow(0x3b82f6, 1.6)), s * 2.2, 2.0, -4.92)));
+  const grille = K.inst(new T.CylinderGeometry(.06, .06, .04, 8), K.plastic(0x0b0c0e), Array.from({ length: 15 }, (_, i) => [-.6 + (i % 5) * .3, Y + .01, 1.35 + Math.floor(i / 5) * .28]));
+  const topShell = g(top, dpad, ...face, home, shoulder(-1), shoulder(1), smallBtn(-1), smallBtn(1), lightBar, grille);
+  K.ex(topShell, 0, 9, -14);
+  const jack = at(cyl(.22, .22, .3, K.plastic(0x0b0c0e), 16), 0, 1.25, 2.32, PI / 2, 0, 0);
   /* inside: the board with the controller chip and the battery, a thumbstick module on each side (they stay on the
      board when the shell comes off, as in the 2D drawing), traces out to the D-pad and the buttons, the USB port
      on the top edge, and a rumble motor across each grip (a weight spun off-centre) */
@@ -236,6 +275,7 @@ export function gamepad(K){
     const mo = g(at(cyl(.75, .75, 2.3, K.metal(0x9aa2aa, .3), 24), 0, 0, 0, 0, 0, PI / 2), at(cyl(.12, .12, .5, K.metal(0xd0d4d8)), -s * 1.3, 0, 0, 0, 0, PI / 2), w);
     K.tick(dt => { w.rotateY(14 * dt); }); mo.position.set(s * 6.7, 2.2, 1.85); return mo; };
   const r1 = motor(-1), r2 = motor(1);
+  const padSmd = K.inst(new T.BoxGeometry(.24, .08, .14), K.plastic(0x6a5236, .5), Array.from({ length: 20 }, (_, i) => [-3.6 + (i % 10) * .8, B0 + .04, i < 10 ? -3.0 : .9]));
   /* the same labels as the 2D drawing */
   K.label('pad-buttons', dpad, 0, .3, 0, false, 'D-pad');
   K.label('pad-buttons', face[3], 0, .25, 0, false, 'Buttons');
@@ -244,7 +284,7 @@ export function gamepad(K){
   K.label('pad-rumble', r1, -.6, .8, .4, true, 'Rumble motor');
   K.label('pad-rumble', r2, .2, .8, .4, true, 'Rumble motor');
   K.label('pad-controller', mcu, 0, .12, 0, true, 'Controller and battery');
-  const m = g(bottom, pcb, mcu, battery, traces, ls, rs, usb, r1, r2, topShell);
+  const m = g(bottom, jack, pcb, padSmd, mcu, battery, traces, ls, rs, usb, r1, r2, topShell);
   m.userData.view = [.12, 1.5, 1];
   return m;
 }
@@ -267,24 +307,38 @@ export function webcam(K){
   /* inside, in front of each other: lens, image sensor on its board, image processor on the main board */
   const lens = g(at(cyl(.62, .7, 1.1, K.plastic(0x111316, .3), 32), 0, 0, 0, PI / 2, 0, 0),
     at(K.sph(.6, K.glass(0x6a8cff, .45), 24, 12, 0, PI * 2, 0, PI / 5), 0, 0, .3, PI / 2, 0, 0));
-  lens.position.set(0, 7.4, .5); K.ex(lens, 0, 0, 12);
+  /* the autofocus coil around the lens barrel */
+  lens.add(at(K.torus(.74, .1, K.copper(), 8, 32), 0, 0, -.2));
+  lens.position.set(0, 7.4, .5); K.ex(lens, -11, 1.4, 11);
+  /* an infrared-cut filter between lens and sensor (it keeps colours natural) */
+  const irf = g(at(box(1.0, 1.0, .05, K.glass(0xd65a8a, .5)), 0, 0, 0), at(box(1.15, 1.15, .1, K.plastic(0x15171a, .5)), 0, 0, -.06));
+  irf.children[0].userData.see = true; irf.position.set(0, 7.4, .26); K.ex(irf, -7.4, 1.0, 9);
+  /* a privacy shutter that slides over the lens, on top */
+  const shutter = g(at(box(2.6, .14, .5, K.plastic(0x101113, .6)), 0, 0, 0), at(box(.7, .35, .55, K.plastic(0x3a4048, .45), .1), -.7, .2, 0));
+  shutter.position.set(0, 8.98, .7);
   const sensorTex = K.canvas(128, 128, (x) => { const gr = x.createLinearGradient(0, 0, 128, 128);
     gr.addColorStop(0, '#2a1f5a'); gr.addColorStop(.5, '#2b6a6a'); gr.addColorStop(1, '#6a2a5a'); x.fillStyle = gr; x.fillRect(0, 0, 128, 128);
     x.strokeStyle = 'rgba(255,255,255,.12)'; for (let i = 0; i < 128; i += 4){ x.beginPath(); x.moveTo(i, 0); x.lineTo(i, 128); x.stroke(); } });
   const sBoard = at(box(2.6, 2.0, .12, K.tmat(K.pcbTex(2.6, 2.0, { seed: 31 }))), 0, 7.4, .05);
   const sensor = at(K.mesh(new T.BoxGeometry(1.0, .8, .12), [K.plastic(0x222), K.plastic(0x222), K.plastic(0x222), K.plastic(0x222), K.tmat(sensorTex, { roughness: .15, metalness: .4 }), K.plastic(0x222)]), 0, 7.4, .16);
-  const sensorG = g(sBoard, sensor); K.ex(sensorG, 0, 0, 8);
+  const sensorG = g(sBoard, sensor); K.ex(sensorG, -4, .6, 7);
   const mBoard = at(box(6.0, 2.0, .12, K.tmat(K.pcbTex(6, 2, { seed: 33 }))), 0, 7.4, -.6);
   const isp = at(K.chip(1.1, 1.1, .16, ''), -1.6, 7.4, -.48);
   isp.material = K.plastic(K.c.chip, .4);
   const ispTop = at(K.plane(1.0, 1.0, K.print(1, 1, (x, w, h) => { x.fillStyle = '#1b1e22'; x.fillRect(0, 0, w, h); x.fillStyle = '#a9b1ba'; x.font = K.font(h / 5, 700, true); x.textAlign = 'center'; x.fillText('ISP', w / 2, h / 2 + h / 12); })), -1.6, 7.4, -.39);
-  const mainG = g(mBoard, isp, ispTop); K.ex(mainG, 0, 0, 4.2);
+  /* the main board also carries the two microphones, a crystal and small parts */
+  const mMics = K.inst(new T.BoxGeometry(.4, .4, .14), K.metal(0xc0c6cc, .3), [[-2.6, 7.4, -.48], [2.6, 7.4, -.48]]);
+  const mSmd = K.inst(new T.BoxGeometry(.24, .14, .08), K.plastic(0x6a5236, .5), Array.from({ length: 12 }, (_, i) => [-.2 + (i % 6) * .45, 6.9 + Math.floor(i / 6) * 1.0, -.5]));
+  const mainG = g(mBoard, isp, ispTop, mMics, mSmd); K.ex(mainG, 3.5, .4, 5);
   const cable = K.tube([[3.9, 7.4, -.6], [5.2, 7.0, -1.2], [5.6, 4.0, -3.6], [5.4, -2, -4.2]], .17, K.rubber(0x1d1f22), 40, 8);
+  /* the USB plug at the end of the cable */
+  const plug = g(at(box(1.1, 2.0, .65, K.plastic(0x1d1f22, .5), .2), 0, 0, 0), at(box(.9, 1.0, .35, K.metal(0xc0c6cc, .3)), 0, -1.45, 0));
+  plug.position.set(5.4, -2.9, -4.2);
   K.label('webcam-lens', ring, 0, .8, 0);
   K.label('webcam-sensor', sensor, 0, .5, 0, true);
   K.label('webcam-isp', isp, 0, .55, 0, true);
   K.label('webcam-usb', cable, 5.55, 3.2, -3.7);
-  const m = g(body, front, ring, glass, led, micL, micR, clip, lens, sensorG, mainG, cable);
+  const m = g(body, front, ring, glass, led, micL, micR, shutter, clip, lens, irf, sensorG, mainG, cable, plug);
   m.userData.view = [.55, .35, 1];
   return m;
 }
@@ -309,24 +363,36 @@ export function mic(K){
   const cap = at(K.sph(2.85, grilleM, 48, 16, 0, PI * 2, 0, PI / 2), 0, 18.1, 0);
   const band = at(cyl(2.95, 2.95, .6, K.metal(0x9aa2aa, .3), 48), 0, 13.6, 0);
   const head = g(grilleC, cap, band); head.children.forEach(c => { c.userData.see = true; });
-  K.ex(head, 0, 9, 0);
+  K.ex(head, 0, 14, 0);
   /* the capsule: a gold diaphragm in a ring, facing front (side-address) */
   const capsule = g(at(cyl(1.6, 1.6, .5, K.metal(0x6e767f, .3), 40), 0, 0, 0, PI / 2, 0, 0),
     at(cyl(1.35, 1.35, .06, K.metal(0xe0b65a, .15), 40), 0, 0, .27, PI / 2, 0, 0),
     at(cyl(.25, .25, 3.0, K.metal(0x9aa2aa), 12), 0, -2.0, 0));
-  capsule.position.set(0, 16.4, 0);
+  /* behind the gold diaphragm, the perforated back plate; around the capsule, a rubber ring that stops knocks */
+  const backTex = K.canvas(128, 128, (x) => { x.fillStyle = '#9aa2aa'; x.fillRect(0, 0, 128, 128); x.fillStyle = '#2a2d33';
+    for (let i = 0; i < 9; i++) for (let j = 0; j < 9; j++) if ((i - 4) ** 2 + (j - 4) ** 2 < 17){ x.beginPath(); x.arc(16 + i * 12, 16 + j * 12, 3.5, 0, 7); x.fill(); } });
+  capsule.add(at(cyl(1.35, 1.35, .05, K.tmat(backTex, { metalness: .7, roughness: .35 }), 40), 0, 0, -.3, PI / 2, 0, 0),
+    at(K.torus(1.75, .22, K.rubber(0x2a2d31), 10, 40), 0, 0, 0));
+  capsule.position.set(0, 16.4, 0); K.ex(capsule, 0, 6, 0);
+  /* on the back: headphone socket and its volume knob, and a pattern switch */
+  const back = g(at(cyl(.32, .32, .3, K.plastic(0x0b0c0e), 16), 0, 7.4, -2.82, PI / 2, 0, 0),
+    at(cyl(.55, .55, .5, K.metal(0xb8c0c8, .3), 24), 0, 9.2, -2.9, PI / 2, 0, 0),
+    at(box(.9, .5, .3, K.plastic(0x15171a, .5), .1), 0, 11.0, -2.85));
+  const baseRing = at(K.torus(5.3, .12, K.metal(0x9aa2aa, .3), 8, 64), 0, 1.0, 0, PI / 2, 0, 0);
   /* the boards inside the tube */
   const board = at(box(3.6, 6.2, .14, K.tmat(K.pcbTex(3.6, 6.2, { seed: 41 }))), 0, 9.8, 0);
   const pre = at(K.chip(1.1, 1.1, .2, 'PRE\nAMP'), -.6, 11.2, .16);
   const adc = at(K.chip(1.2, 1.2, .2, 'ADC'), .5, 9.0, .16);
   [pre, adc].forEach(c => { c.rotation.x = PI / 2; });
   const caps = [[-1.2, 8.0], [1.2, 11.6]].map(([x, y]) => at(cyl(.3, .3, .7, K.plastic(0x1f3d7a, .4), 16), x, y, .45, PI / 2, 0, 0));
-  const elec = g(board, pre, adc, ...caps); K.ex(elec, 0, 0, 7);
+  const xtal = at(K.mesh(new T.CapsuleGeometry(.18, .5, 4, 12), K.metal(0xd0d4d8, .2)), .9, 7.6, .25, 0, 0, PI / 2);
+  const bSmd = K.inst(new T.BoxGeometry(.26, .14, .1), K.plastic(0x6a5236, .5), Array.from({ length: 10 }, (_, i) => [-1.3 + (i % 5) * .65, 12.4 + Math.floor(i / 5) * .4, .2]));
+  const elec = g(board, pre, adc, ...caps, xtal, bSmd); K.ex(elec, 8.5, -.5, 4.5);
   K.label('mic-capsule', capsule, 0, 1.8, .2, true);
   K.label('mic-preamp', pre, 0, 0, .2, true);
   K.label('mic-adc', adc, 0, 0, .2, true);
   K.label('mic-usb', usb, 0, -.3, -.2);
-  const m = g(base, post, yoke, ...knobs, tube, knob, muteLed, usb, head, capsule, elec);
+  const m = g(base, baseRing, post, yoke, ...knobs, tube, knob, muteLed, usb, back, head, capsule, elec);
   m.userData.view = [.7, .45, 1];
   return m;
 }
@@ -348,8 +414,13 @@ export function powerButton(K){
   const btn = at(K.mesh(new T.CylinderGeometry(1.2, 1.2, .7, 48), [side, symbol, side]), 0, 19, .8, PI / 2, 0, 0);
   const ledRing = at(K.torus(1.38, .12, K.glow(0x3b82f6, 2.6), 10, 48), 0, 19, .5);
   const reset = at(cyl(.35, .35, .4, K.metal(0x9aa2aa), 20), 0, 16.2, .55, PI / 2, 0, 0);
-  const front = g(panel, ledRing, reset);
-  K.ex(front, -13, 0, 8); K.ex(btn, -13, 0, 12);
+  /* the rest of the front panel: two USB ports, headphone and microphone sockets, and the drive-activity light */
+  const fUsb = K.inst(new T.BoxGeometry(1.4, .6, .3), K.metal(0xc0c6cc, .3), [[-3.2, 12.6, .55], [-3.2, 11.4, .55]]);
+  const fUsbIn = K.inst(new T.BoxGeometry(1.1, .3, .05), K.plastic(0x2b6fd6, .5), [[-3.2, 12.6, .71], [-3.2, 11.4, .71]]);
+  const fJacks = g(...[[0xe36fa5, 1.0], [0x3cb44b, 2.4]].map(([c, x]) => g(at(K.torus(.32, .1, K.plastic(c, .4), 10, 24), x, 12.0, .5), at(cyl(.22, .22, .05, K.plastic(0x000000), 16), x, 12.0, .48, PI / 2, 0, 0))));
+  const hddLed = at(cyl(.15, .15, .1, K.glow(0xf2b705, 2), 12), 2.4, 16.2, .5, PI / 2, 0, 0);
+  const front = g(panel, ledRing, reset, fUsb, fUsbIn, fJacks, hddLed);
+  K.ex(front, -19, 0, 9); K.ex(btn, -19, 0, 15);
   /* behind: the push switch on a small board, its two wires, the header and the power controller on the motherboard */
   const sBoard = at(box(4, 4, .14, K.tmat(K.pcbTex(4, 4, { seed: 51 }))), 0, 19, -.9);
   const sw = g(at(box(1.2, 1.2, .7, K.plastic(0x1d2025, .5)), 0, 19, -.45), at(cyl(.3, .3, .5, K.plastic(0x2a2d33), 16), 0, 19, .1, PI / 2, 0, 0));
@@ -359,6 +430,9 @@ export function powerButton(K){
     K.inst(new T.BoxGeometry(.14, .9, .14), K.gold(), [-1.0, -.5, 0, .5, 1.0].flatMap(x => [[x, .75, -.3], [x, .75, .3]])),
     at(box(1.3, .9, 1.0, K.plastic(0xe8e8e8, .5)), -.5, 1.0, 0));
   header.position.set(4.5, .18, -6);
+  /* the pin names printed beside the header */
+  const silk = at(K.plane(5.2, 2.2, new T.MeshStandardMaterial({ map: K.canvas(260, 110, (x) => { x.fillStyle = '#e8ece8'; x.font = K.font(22, 700);
+    x.fillText('PWR_SW  RESET', 8, 34); x.fillText('HDD_LED  PLED', 8, 92); }), transparent: true, roughness: .6 })), 4.5, .19, -3.9, -PI / 2, 0, 0);
   const ctrl = at(K.chip(2.4, .3, 2.4, 'SUPER\nI/O'), -3, .33, -12);
   const wire = (dx, c) => K.tube([[dx, 19, -1.0], [dx, 18, -2.6], [dx + 1, 10, -4.2], [4.0 + dx, 3, -5.5], [4.0 + dx, 1.4, -6]], .09, K.plastic(c, .5), 64, 6);
   const wires = g(wire(-.5, 0xf2f2f2), wire(-.2, 0x111111));
@@ -366,7 +440,7 @@ export function powerButton(K){
   K.label('pb-switch', sw, 0, 19.7, -.4, true);
   K.label('pb-header', header, -.5, 1.5, 0);
   K.label('pb-controller', ctrl, 0, .2, 0);
-  const m = g(front, btn, sBoard, sw, led, board, header, ctrl, wires);
+  const m = g(front, btn, sBoard, sw, led, board, header, silk, ctrl, wires);
   m.userData.view = [1.0, .55, .8];
   return m;
 }

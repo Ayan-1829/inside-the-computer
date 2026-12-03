@@ -16,6 +16,7 @@ From 8.0.0 on, work is done in the `v8` folder. The `v7` folder keeps the site a
 
 | Version | Date (UTC) | Delivered | Main change |
 |---|---|---|---|
+| 8.9.0 | 2026-12-03 | — | The 3D models open up with every part in its own space, and have many more parts; each part's video is a 3D animation about the computer part (the speakers' phone-speaker video replaced), and all 213 videos rechecked; the analytics reports list every country, city and visitor instead of the first 60 |
 | 8.8.3 | 2026-11-28 | — | A video box (the part's YouTube video) under the real photos box; the boxes spread evenly down the left side, sized from the picture so they grow in full screen |
 | 8.8.2 | 2026-11-28 | — | In full screen the bar (Real photos, the instruction, 3D view and the "How it works" controls) shows along the picture's bottom; a new photo of a desktop computer for the home page |
 | 8.8.1 | 2026-11-28 | — | The "How it works" (and power-on) controls sit in the bar under the picture, at its right end, level with the instruction; on a component's page the instruction moves to the left |
@@ -118,6 +119,41 @@ From 8.0.0 on, work is done in the `v8` folder. The `v7` folder keeps the site a
 ---
 
 ## Versions
+
+### 8.9.0: 3D models opened up wide and more detailed; 3D videos about the computer; full lists in the analytics
+
+**Prompt** (2026-12-03 14:54:00 (20:54:00)):
+> Is there any limit for country counts? Keep the total counts. Don't limit to 50 or 60. I found that after the 60 country it removes the 61 in the list.
+>
+> For the videos, use computer based 3D videos. I found for speaker, mobile phone speaker youtube video was given. Recheck all other videos
+>
+> For the 3D views, make the components more sparse to see each one properly. Add more details to each 3D components.
+>
+> Push it when it's complete to git and github
+
+**Changes**
+- **Analytics: no more cut-off lists.** The report script cut its lists short: Countries and Cities at 60 rows, Pages at 100, Visitors at 300, Where visits came from at 40, Browsers and Systems at 30, Outbound links at 60, Custom events at 100, Problems at 150, and the latest ratings at 50. Every list now shows all its rows (the ratings list is renamed "Every rating (newest first)"). The course sites' script had the same limits, and the same fix: Countries and Cities (60), the all-courses Countries table on the Summary (15), Visitors, links, events, tools and revealed answers. Its three "top" tables (Top 20 topics, topics left early, most-used tools) stay short on purpose, because the full lists are in each course's Report tab. Both scripts are outside this repository (`analytics-backend/apps-script.gs` and `Courses/GUB/_analytics/apps-script-courses.gs`, with backups `*.before-full-lists.gs`). They take effect when pasted into each Sheet's Apps Script and deployed as a new version. Nothing in the Worker changes.
+- **Videos.** The video box on a component's picture (100 pages) now opens a 3D animation about the computer part, and the part's older video stays after it in "Learn more":
+  - Speakers: Animagraffs' *How Speakers Make Sound* (a desktop-style loudspeaker in 3D) replaces Branch Education's video, which was about a phone speaker. It is also first on the DAC, amplifier, magnet, voice coil and cone pages.
+  - Motherboard and its parts: Jared Owen's *Understanding Computer Parts*; rear I/O, SATA and the I/O ports: *Motherboard 3D Animation* (Htet Naing Aung).
+  - Power supply: Branch Education's *How do Power Supplies Work?*; its rectifier, capacitors, transformer and regulator: *How SMPS Works? … Explained in 3D* (KS Electro).
+  - Monitor and its parts: *TFT / LCD Monitor - How it works! (3D Animation)*; backlight: Sabin Civil Engineering's *The CRAZY PHYSICS of LED Displays!*. Printer and its parts: Sabin Civil Engineering's *Inkjet Printers*.
+  - Microphone and its parts: *How Condenser Microphone works? (3D)* (Blue Butterfly). Joystick (had no video), its buttons and controller, and the game controller's thumbsticks: LifeAda's *How This Amazing Joystick Technology Works - 3D Animation*. The joystick's sensors: Blue Butterfly's *How 2-Axis Joystick works?* (3D). Power button: *Computer Boot Process animation*.
+  - Keys and switches: *How Mechanical Switches Actually Work — in 3D!*; cooling fan: Sabin Civil Engineering's *Brushless DC Motor*; thermal paste: X-Ray Lab's 3D animation; SSD's controller, DRAM cache and M.2 connector: Branch Education's *How does this SSD store 8TB of Data?*; the parts of the CPU, graphics card, hard drive, keyboard, mouse, game controller and webcam: the Branch Education 3D video of their component.
+  - Cooling has no fully 3D video that explains a tower cooler; Gamers Nexus' *How Heatpipes & Air Coolers Work (w/ animation)*, a presenter with animations, is first. The webcam keeps Branch Education's *How does a camera work?*, a 3D animation of the same small camera module a webcam uses, shown in a phone.
+- **All videos rechecked** (213, each through YouTube's oEmbed service): all exist. The 74373 latch video no longer plays on other sites and is removed. Videos not in English are replaced: the 8086 architecture (Engineering Funda), multiplexer (Neso Academy), cache mapping (Neso Academy), memory interleaving and DRAM arrays (Open Logic), and the 74161 counter (Ben Eater's *Program counter design*, which uses it). The GPU video engine's OBS settings guide is replaced by NVIDIA's *NVENC Streaming Explained*.
+- **3D views: opened up wide.** In every model, "Open it up" now gives each part its own space, set out so none hides another from the starting view:
+  - Keyboard: keycaps, switches and plate fan out upwards and back, each clear of the layer under it. Speakers: cone, spider, voice coil and magnet come forward in a row beside the speaker. Webcam: lens, filter, sensor and main board in a row in front. Monitor: LCD, optical films and backlight step out to the left, the boards come out to the right. Microphone: the head lifts, the capsule rises clear of the body, the board moves to the side.
+  - Opening up is new for the motherboard (the VRM, chipset and M.2 heatsinks, the I/O cover and the socket's load plate lift off) and the I/O panel (the shield lifts off the ports). The power supply's cover (top and sides) lifts and the whole board rises out of the case. The RAM's spreaders lift clear of the chips, and the CPU's die rises off its solder bumps.
+  - Every other model opens further: graphics card, SSD, hard drive (platters, arm stack and board each apart), cooler, printer (cover, carriage and its cartridges, rollers, board), mouse (shell, wheel), joystick, game controller and power button.
+- **3D views: more detail** (with the same labels):
+  - CPU: solder bumps under the die, capacitors, the lid's sealant, pin-1 mark. Motherboard: MOSFETs and thermal pads under the VRM heatsinks, the 8-pin CPU power connector, the chipset chip under its heatsink, an M.2 heatsink, front-panel, USB 2.0, USB 3 and audio headers, two more fan headers, debug lights, clock crystal, gold audio capacitors and small surface-mount parts.
+  - RAM: power chip and coils, small parts, thermal pads. Graphics card: thermal pads, capacitors round the GPU, fan motor struts, light strip, bracket screws. SSD: power chip, coil, activity light, capacitors. Hard drive: an arm for each platter side, the flex cable, the upper magnet, an air filter, screw posts, the cover gasket, more chips on the board.
+  - Power supply: a U-shaped cover with a rating sticker, the PFC coil, input filter coil and capacitors, fuse, power transistors on the heatsinks, solid capacitors. Cooler: fan struts and motor, rubber corners, wire clips, the fan cable and plug, spring screws. I/O panel: the Wi-Fi card and its antenna cables, LAN, USB and sound chips, gold capacitors.
+  - Monitor: optical films, the light-guide's LED strip, controller memory and firmware chips, panel connector, buttons and power light on the bezel, VESA holes, speaker slots, tilt hinge, cable hole. Speakers: the spider, screws, bass port and rear panel. Printer: nozzle plate, carriage motor, encoder strip, feed motor, service station, the board's memory and motor drivers, power button, paper guides.
+  - Keyboard: two-part switch housings, stabilisers under the long keys, a diode for every key, plate screws. Mouse: thumb and DPI buttons, feet, crystal and small parts. Joystick: throttle, centring spring, feet, screws. Game controller: Share and Options buttons, light bar, speaker grille, headphone socket. Webcam: autofocus coil, infrared filter, privacy shutter, microphones on the board, USB plug. Microphone: the capsule's back plate and shock ring, headphone socket and volume knob, pattern switch. Power button: front USB ports and audio sockets, drive light, pin names by the header.
+  - The stills on the component pages (`img/3d/`) are made again from the new models.
+- Checked: all 21 models load and open up with no error, looked at closed and opened up. Seven component pages tested in a browser: the video box shows the new video, the 3D view opens up, and every label shows. All 224 pages build. The 8086 checks, the 12 example programs, the 4 textbook-style checks and the speech test pass.
 
 ### 8.8.3: A video box; the boxes evenly spaced and larger in full screen
 
