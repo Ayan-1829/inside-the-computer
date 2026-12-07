@@ -1165,6 +1165,18 @@ table.instr code{font-family:var(--font-mono);font-weight:700;color:var(--ink);f
 @keyframes g-glow{0%,100%{box-shadow:0 0 0 0 var(--accent-glow)}50%{box-shadow:0 0 0 6px transparent,0 0 22px -2px var(--accent-glow)}}
 
 /* "Go deeper": the clickable parts of this picture, near the top of the panel */
+/* the bar at the top of an inside part's panel (panel.js siblingNavHTML): back to the part it is in, and its neighbours */
+.sib-nav{display:flex;flex-direction:column;gap:7px;margin:0 0 16px;padding:9px 11px 10px;border-radius:14px;background:var(--surface);border:1px solid var(--line);box-shadow:0 6px 16px -12px rgba(0,0,0,.35)}
+.sib-up{align-self:flex-start;display:inline-flex;align-items:center;gap:4px;font-size:var(--fs-1);font-weight:700;color:var(--accent);text-decoration:none;padding:2px 6px 2px 2px;border-radius:8px}
+.sib-up:hover,.sib-up:focus-visible{background:var(--accent-soft)}
+.sib-row{display:flex;flex-wrap:wrap;gap:5px}
+.sib{font-size:var(--fs-1);font-weight:600;line-height:1.2;padding:5px 10px;border-radius:999px;border:1px solid var(--line);background:var(--surface-2);color:var(--ink-2);text-decoration:none;transition:border-color .15s,color .15s}
+a.sib:hover,a.sib:focus-visible{border-color:var(--accent);color:var(--accent)}
+.sib.cur{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+/* on a computer it stays at the top while the panel scrolls */
+@media (min-width: 981px){
+  .sib-nav{position:sticky;top:8px;z-index:3}
+}
 .go-in{margin:16px 0 0;padding:12px 14px;border-radius:14px;background:var(--section-soft);border:1px dashed var(--section)}
 .go-in p{margin:0 0 8px;font-size:var(--fs-2);line-height:1.4;color:var(--ink-2)}
 .go-in p b{color:var(--ink)}

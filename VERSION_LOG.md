@@ -16,6 +16,7 @@ From 8.0.0 on, work is done in the `v8` folder. The `v7` folder keeps the site a
 
 | Version | Date (UTC) | Delivered | Main change |
 |---|---|---|---|
+| 8.10.1 | 2026-12-07 | — | A small bar at the top of an inside part's details panel: back to the part it is in, and its neighbours there (for the DAC: Speakers, then DAC, Amplifier, Magnet, Voice coil, Cone), staying at the top as the panel scrolls |
 | 8.10.0 | 2026-12-07 | — | A speed choice (0.5× to 1.5×) for the narrator's voice; the rating question after 25 pages or 10 minutes; clicking a part in a 3D view flies into its own 3D model (with a trail back out), and new 3D models inside the chips: ALU, logic unit, registers, cache, control unit, DRAM chip |
 | 8.9.0 | 2026-12-03 | — | The 3D models open up with every part in its own space, and have many more parts; each part's video is a 3D animation about the computer part (the speakers' phone-speaker video replaced), and all 213 videos rechecked; the analytics reports list every country, city and visitor instead of the first 60 |
 | 8.8.3 | 2026-11-28 | — | A video box (the part's YouTube video) under the real photos box; the boxes spread evenly down the left side, sized from the picture so they grow in full screen |
@@ -120,6 +121,29 @@ From 8.0.0 on, work is done in the `v8` folder. The `v7` folder keeps the site a
 ---
 
 ## Versions
+
+### 8.10.1: A bar to move between the parts of the same component
+
+**Prompt** (2026-12-07 03:29:56 (09:29:56)):
+> For some inside components there are buttons in details section . (For speaker,
+>
+> DAC
+> Amplifier
+> Magnet
+> Voice coil
+>
+> )
+>
+> But clicking that buttons losts the navigation to others. You can add small nav bar at the top of the details section (inside) to easily get back or navigate to other components of the same type.
+
+**Changes**
+- **A small bar at the top of the details panel** on every inside part (every part below the home page's components), on all 200-odd such pages:
+  - A link back to the part it is in: on the DAC's page, "‹ Speakers".
+  - A row with all the neighbours in that part, the current one highlighted: DAC, Amplifier, Magnet, Voice coil, Cone. A click goes straight to another, and its page shows the same row.
+  - For a real chip (such as the 74LS181 in the ALU), the row lists the other chips there. With no other chip, only the link back shows.
+- On a computer the bar stays at the top while the panel scrolls. On a phone it sits at the top of the panel.
+- The components on the home page don't get the bar, because their picture is the computer itself.
+- Checked: the DAC page at the top and scrolled, on a computer and a phone. A click on Amplifier opened its page with Amplifier highlighted, and the link back opened the speakers. The logic gates list all seven, and a chip page shows only its way back. No errors. All 224 pages build, and the 8086 checks and speech test pass.
 
 ### 8.10.0: Voice speed, a later rating question, and going into the parts in 3D
 

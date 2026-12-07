@@ -222,9 +222,21 @@ function goInsideHTML(n, href){
     kids.slice(0, 4).map(function(c){ return link(href, c, 'chip', '<i></i>' + N[c].name); }).join('') +
     (more > 0 ? '<span class="go-more">+' + more + ' more</span>' : '') + '</div></div>';
 }
+/* A small bar at the top of an inside part's panel: back to the part it is in, and its neighbours there
+   (the other parts of the same kind: plain parts, or chips), the current one highlighted. The components on
+   the home page have the picture for that, so it starts one level down. */
+function siblingNavHTML(n, href){
+  if (!n.parent || n.parent === 'computer' || !N[n.parent]) return '';
+  var p = N[n.parent], sibs = p.children.filter(function(c){ return !!N[c].ic === !!n.ic; });
+  return '<nav class="sib-nav" aria-label="Parts of the ' + esc(p.name) + '">' +
+    link(href, p.id, 'sib-up', '<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg>' + esc(p.name)) +
+    (sibs.length > 1 ? '<div class="sib-row">' + sibs.map(function(c){
+      return c === n.id ? '<span class="sib cur" aria-current="page">' + esc(N[c].name) + '</span>' : link(href, c, 'sib', esc(N[c].name)); }).join('') + '</div>' : '') +
+    '</nav>';
+}
 function panelHTML(id, href){
   var n = N[id];
-  var h = (id === 'computer' ? welcomeHTML(href) : '') +
+  var h = (id === 'computer' ? welcomeHTML(href) : '') + siblingNavHTML(n, href) +
     '<p class="p-level">Level ' + n.level + ': ' + levelName(n) + '</p><h1 class="p-title">' + n.name + '</h1><p class="p-short">' + n.short + '</p>' + goInsideHTML(n, href);
   if (n.device) h += '<span class="p-badge"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="5" fill="var(--' + (n.device === 'input' ? 'accent' : 'out') + ')"/></svg>' + (n.device === 'input' ? 'Input device' : 'Output device') + '</span>';
   h += photosHTML(id, href);
