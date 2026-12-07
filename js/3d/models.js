@@ -9,6 +9,7 @@ import { makeKit } from './kit.js';
 import { mouse, keyboard, joystick, gamepad, webcam, mic, powerButton } from './models-input.js';
 import { monitor, speakers, speaker, printer } from './models-output.js';
 import { cpu, motherboard, ram, gpu, ssd, hdd, storage, psu, cooling, io, fanBlades } from './models-hw.js';
+import { alu, logicUnit, registers, cache, controlUnit, dram } from './models-cpu.js';
 
 const PI = Math.PI;
 
@@ -83,7 +84,8 @@ function computer(K){
 }
 
 const BUILD = { computer, cpu, motherboard, ram, gpu, storage, ssd, hdd, psu, cooling, io,
-  monitor, speakers, printer, keyboard, mouse, joystick, gamepad, 'power-button': powerButton, webcam, mic };
+  monitor, speakers, printer, keyboard, mouse, joystick, gamepad, 'power-button': powerButton, webcam, mic,
+  alu, 'logic-unit': logicUnit, registers, cache, 'control-unit': controlUnit, dram };
 export const IDS = Object.keys(BUILD);
 export function build(id){
   const K = makeKit();

@@ -10,7 +10,8 @@
    (browsers only allow sound after a click or tap). The speaker button in the
    animation controls opens a volume slider; the one volume applies to every
    animation and is remembered in this browser (localStorage 'itc-volume'),
-   like the theme.
+   like the theme. The same panel sets the voice's speed (0.5× to 1.5×,
+   localStorage 'itc-voice-speed'); a change is heard from the next sentence.
 
    SFX.cue(list)  stops what was playing and starts the sounds of one step.
                   Each entry is a name ('click', 'motor', ...), 'loop:name' for
@@ -37,6 +38,11 @@ var SFX = (function(){
     else if (localStorage.getItem('itc-sound') === 'off') vol = 0;
   } catch(_){}
   let lastVol = vol || DEF;                   /* what unmuting goes back to */
+  /* The voice's speed, chosen by the visitor: a multiple of NARRATION_RATE and DEMO_RATE above (1× is the
+     normal pace), remembered in this browser (localStorage 'itc-voice-speed') */
+  const SPEED_KEY = 'itc-voice-speed', SPEEDS = [.5, .75, 1, 1.25, 1.5];
+  let speed = 1;
+  try { const s = +localStorage.getItem(SPEED_KEY); if (SPEEDS.indexOf(s) >= 0) speed = s; } catch(_){}
   const on = () => vol > 0;
   /* the slider scales evenly from 0 (silent) to 100 % (full); boost > 1 makes one animation louder
      than the rest (the first-visit introduction), and the limiter below keeps it from distorting */
@@ -177,7 +183,7 @@ var SFX = (function(){
     const u = new SpeechSynthesisUtterance(text);
     const v = (role === 'rec' ? recVoice : role === 'play' ? playVoice : voice) || voice;
     u.voice = v; u.lang = v.lang;
-    u.volume = Math.min(1, volume * vol / .6); u.rate = DEMO_RATE; u.pitch = 1;
+    u.volume = Math.min(1, volume * vol / .6); u.rate = DEMO_RATE * speed; u.pitch = 1;
     talking = true; u.onend = u.onerror = () => { talking = false; };
     speechSynthesis.speak(u);
   }
@@ -243,23 +249,33 @@ var SFX = (function(){
     if (!on() || !window.speechSynthesis || !window.SpeechSynthesisUtterance){ setTimeout(finish, 0); return; }
     if (!voice) pickVoice();
     if (!voice){ setTimeout(finish, 0); return; }         /* no natural-sounding voice here: silent, not robotic */
-    const words = speakable(text), parts = pieces(text);
+    const parts = pieces(text);
     if (!parts.length){ setTimeout(finish, 0); return; }
     speechSynthesis.resume();
     talking = true; duck(true);
-    const limit = setTimeout(finish, 4000 + words.length * 95);   /* in case the end is never reported */
-    parts.forEach((p, i) => {
-      const u = new SpeechSynthesisUtterance(p.trim());
-      u.voice = voice; u.lang = voice.lang; u.volume = Math.min(1, vol / .6); u.rate = NARRATION_RATE; u.pitch = 1;
-      if (i === parts.length - 1) u.onend = u.onerror = () => { clearTimeout(limit); talking = false; finish(); };
+    /* one piece at a time, each started when the one before ends, so a new speed is heard from the next
+       sentence; a time limit for each piece (longer when slower, held while paused) covers browsers that
+       never report the end */
+    let i = 0, limit = null;
+    const next = () => {
+      clearTimeout(limit);
+      if (token !== narrToken) return;
+      if (i >= parts.length){ talking = false; finish(); return; }
+      const p = parts[i++].trim(), u = new SpeechSynthesisUtterance(p);
+      let ended = false; const go = () => { if (!ended){ ended = true; next(); } };
+      u.voice = voice; u.lang = voice.lang; u.volume = Math.min(1, vol / .6); u.rate = NARRATION_RATE * speed; u.pitch = 1;
+      u.onend = u.onerror = go;
+      const guard = () => { if (paused) limit = setTimeout(guard, 1000); else go(); };
+      limit = setTimeout(guard, (3000 + p.length * 95) / speed);
       speechSynthesis.speak(u);
-    });
+    };
+    next();
   }
   /* the sound effects only (the voice goes on), for when a step is shown while paused */
   function pauseFx(){ if (ctx && ctx.state === 'running') ctx.suspend(); }
 
   function stop(){
-    narrToken++; duck(false);
+    narrToken++; duck(false); paused = false;
     loops.forEach(f => { try { f(); } catch(_){} }); loops = [];
     timers.forEach(id => { clearInterval(id); clearTimeout(id); }); timers = [];
     clearTimeout(voiceTimer);
@@ -287,8 +303,9 @@ var SFX = (function(){
       if (SHOTS[e]) SHOTS[e](now() + .02 + i * .01);
     });
   }
-  function pause(){ if (ctx && ctx.state === 'running') ctx.suspend(); if (window.speechSynthesis) speechSynthesis.pause(); }
-  function resume(){ if (ctx && ctx.state === 'suspended' && on()) ctx.resume(); if (window.speechSynthesis) speechSynthesis.resume(); }
+  let paused = false;
+  function pause(){ paused = true; if (ctx && ctx.state === 'running') ctx.suspend(); if (window.speechSynthesis) speechSynthesis.pause(); }
+  function resume(){ paused = false; if (ctx && ctx.state === 'suspended' && on()) ctx.resume(); if (window.speechSynthesis) speechSynthesis.resume(); }
 
   /* ---- the volume: a speaker button in every animation's controls opens a small slider ----
      Every speaker button shows the same level, and a change made from one of them applies to
@@ -297,14 +314,32 @@ var SFX = (function(){
     '<path d="M11 5.2a4 4 0 0 1 0 5.6M12.8 3.4a6.5 6.5 0 0 1 0 9.2" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>'];
   const icon = () => '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M2 6h3l4-3v10l-4-3H2z"/>' +
     (vol <= 0 ? '<path d="M11 6l4 4M15 6l-4 4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>' : WAVES[vol < .45 ? 1 : 2]) + '</svg>';
+  const fmtSpeed = x => x + '×';
   function syncButtons(){
-    const pct = Math.round(vol * 100), label = vol > 0 ? `Sound volume ${pct}%` : 'Sound muted';
+    const pct = Math.round(vol * 100), label = (vol > 0 ? `Sound volume ${pct}%` : 'Sound muted') + ` · voice speed ${fmtSpeed(speed)}`;
     document.querySelectorAll('[data-sfx]').forEach(b => {
-      b.innerHTML = icon(); b.setAttribute('aria-label', label + ' (click to change)'); b.title = label;
+      b.innerHTML = icon() + (speed !== 1 ? `<b class="sfx-badge" aria-hidden="true">${fmtSpeed(speed)}</b>` : ''); b.setAttribute('aria-label', label + ' (click to change)'); b.title = label;
       b.setAttribute('aria-haspopup', 'dialog'); b.classList.toggle('is-off', vol <= 0);
     });
     if (pop){ pop.querySelector('input').value = pct; pop.querySelector('output').textContent = vol > 0 ? pct + '%' : 'Muted';
-      const m = pop.querySelector('.sfx-mute'); m.innerHTML = icon(); m.setAttribute('aria-label', vol > 0 ? 'Mute' : 'Unmute'); m.title = vol > 0 ? 'Mute' : 'Unmute'; }
+      const m = pop.querySelector('.sfx-mute'); m.innerHTML = icon(); m.setAttribute('aria-label', vol > 0 ? 'Mute' : 'Unmute'); m.title = vol > 0 ? 'Mute' : 'Unmute';
+      pop.querySelectorAll('.sfx-sp').forEach(b => b.setAttribute('aria-pressed', +b.dataset.speed === speed ? 'true' : 'false')); }
+  }
+  /* the voice's speed: saved, shown on every speaker button, heard from the next sentence. When nothing is
+     being read and no animation is playing, a short sentence at the new speed lets the visitor hear it at once. */
+  function setSpeed(x, o = {}){
+    if (SPEEDS.indexOf(x) < 0) return;
+    speed = x;
+    try { localStorage.setItem(SPEED_KEY, String(x)); } catch(_){}
+    syncButtons();
+    if (!o.preview || talking || !on() || document.documentElement.classList.contains('g-busy') || !window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
+    if (!voice) pickVoice();
+    if (!voice) return;
+    speechSynthesis.cancel(); speechSynthesis.resume();
+    const u = new SpeechSynthesisUtterance(x === 1 ? 'This is the normal speed.' : `The voice now reads at ${x} times the normal speed.`);
+    u.voice = voice; u.lang = voice.lang; u.volume = Math.min(1, vol / .6); u.rate = NARRATION_RATE * speed; u.pitch = 1;
+    talking = true; u.onend = u.onerror = () => { talking = false; };
+    speechSynthesis.speak(u);
   }
   let saveTimer = null, tickAt = 0;
   function setVolume(v, o = {}){
@@ -327,12 +362,16 @@ var SFX = (function(){
   function buildPop(){
     pop = document.createElement('div');
     pop.className = 'sfx-pop'; pop.hidden = true;
-    pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', 'Sound volume');
-    /* a narrow vertical panel: the level on top, the slider (up is louder), mute nearest the speaker icon */
-    pop.innerHTML = '<output></output><input type="range" min="0" max="100" step="5" aria-label="Volume" aria-orientation="vertical" orient="vertical">' +
-      '<button type="button" class="pw-btn pw-ic sfx-mute"></button>';
+    pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', 'Sound volume and voice speed');
+    /* two narrow columns: the volume (the level on top, the slider, up is louder, mute nearest the speaker icon),
+       and the voice's speed, fastest at the top */
+    pop.innerHTML = '<div class="sfx-vol"><output></output><input type="range" min="0" max="100" step="5" aria-label="Volume" aria-orientation="vertical" orient="vertical">' +
+      '<button type="button" class="pw-btn pw-ic sfx-mute"></button></div>' +
+      '<div class="sfx-speed" role="group" aria-label="Voice speed"><span class="sfx-lbl" aria-hidden="true">Speed</span>' +
+      SPEEDS.slice().reverse().map(x => `<button type="button" class="sfx-sp" data-speed="${x}" aria-pressed="false" title="Read at ${fmtSpeed(x)} speed${x === 1 ? ' (normal)' : ''}">${fmtSpeed(x)}</button>`).join('') + '</div>';
     pop.querySelector('input').addEventListener('input', e => setVolume(+e.target.value / 100, {preview: true}));
     pop.querySelector('.sfx-mute').addEventListener('click', toggle);
+    pop.querySelectorAll('.sfx-sp').forEach(b => b.addEventListener('click', () => setSpeed(+b.dataset.speed, {preview: true})));
     syncButtons();
   }
   /* above the speaker icon, centred on it; below it only when there is no room above */
@@ -367,5 +406,5 @@ var SFX = (function(){
   addEventListener('resize', closePop);
   addEventListener('scroll', () => { if (pop && !pop.hidden && popFor) placePop(popFor); }, true);
 
-  return { cue, stop, pause, resume, pauseFx, narrate, speakable, pieces, toggle, setVolume, setBoost, syncButtons, warm, isOn: on, volume: () => vol };
+  return { cue, stop, pause, resume, pauseFx, narrate, speakable, pieces, toggle, setVolume, setBoost, setSpeed, syncButtons, warm, isOn: on, volume: () => vol, speed: () => speed };
 })();

@@ -6,7 +6,10 @@
    real photos in a box under it), or on the home page and on phones
    a button in the bar under the picture.
    It opens a window with the model (js/3d/viewer.js), which can be
-   turned, zoomed, labelled and opened up. The 3D code and three.js
+   turned, zoomed, labelled and opened up. A click on a part that has a
+   model of its own flies into it and shows that model; the trail at the
+   top (Computer › CPU › ALU) goes back out. A part without a model
+   opens its page. The 3D code and three.js
    (js/vendor/) load only when the button is first pressed.
    Runs after engine.js and guide.js.
    ========================================================== */
@@ -17,14 +20,15 @@ const html = document.documentElement, bar = $('#stage-bar');
 if (!bar) return;
 /* the parts with a model: must match the list in js/3d/models.js */
 const MODELS_3D = ['computer', 'cpu', 'motherboard', 'ram', 'gpu', 'storage', 'ssd', 'hdd', 'psu', 'cooling', 'io',
-  'monitor', 'speakers', 'printer', 'keyboard', 'mouse', 'joystick', 'gamepad', 'power-button', 'webcam', 'mic'];
+  'monitor', 'speakers', 'printer', 'keyboard', 'mouse', 'joystick', 'gamepad', 'power-button', 'webcam', 'mic',
+  'alu', 'logic-unit', 'registers', 'cache', 'control-unit', 'dram'];
 const has = id => MODELS_3D.indexOf(id) >= 0;
 const ROOT = new URL(html.dataset.root || './', location.href);
 const reduceQ = matchMedia('(prefers-reduced-motion: reduce)');
 const track = (n, d) => { if (window.trackEvent) window.trackEvent(n, d); };
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
 const name = id => (N[id] ? N[id].name : id);
-const lower = id => id === 'cpu' || id === 'gpu' || id === 'ram' || id === 'ssd' ? name(id) : name(id).toLowerCase();
+const lower = id => /^[A-Z0-9]{2,}\b/.test(name(id)) ? name(id) : name(id).toLowerCase();   /* ALU, CPU, DRAM chips keep their capitals */
 const CUBE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M12 2.8 20 7.3v9.4l-8 4.5-8-4.5V7.3Z"/><path d="M4 7.3 12 12l8-4.7M12 12v9.2"/></svg>';
 
 /* ---------- the button under the picture (the home page, and phones) ---------- */
@@ -111,7 +115,9 @@ document.addEventListener('click', e => { if (e.target.closest && e.target.close
 const dlg = document.createElement('dialog');
 dlg.id = 'model3d'; dlg.className = 'm3d'; dlg.setAttribute('aria-labelledby', 'm3d-title');
 dlg.innerHTML =
-  '<div class="dlg-head"><div><h2 id="m3d-title">3D view</h2><p id="m3d-sub">Drag to turn it. Scroll or pinch to zoom, right-drag to move it.</p></div>' +
+  '<div class="dlg-head"><div><nav class="m3d-trail" id="m3d-trail" aria-label="Where you are in the 3D views" hidden></nav><h2 id="m3d-title">3D view</h2>' +
+  '<p id="m3d-sub">Drag to turn it. Scroll or pinch to zoom, right-drag to move it. Click a part to go inside it.</p></div>' +
+  '<button class="btn m3d-page" id="m3d-page" type="button" hidden></button>' +
   '<button class="btn icon" id="m3d-close" type="button" aria-label="Close the 3D view"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg></button></div>' +
   '<div class="m3d-stage" id="m3d-stage" tabindex="0" role="application" aria-roledescription="3D model" aria-describedby="m3d-keys">' +
     '<div class="m3d-labels" id="m3d-labels"></div><p class="m3d-msg" id="m3d-msg" role="status"></p>' +
@@ -127,7 +133,7 @@ dlg.innerHTML =
     '<span class="m3d-hint">A model drawn to show the parts, not to scale with each other</span>' +
   '</div>';
 document.body.appendChild(dlg);
-if (ITC.coarse && ITC.coarse.matches) $('#m3d-sub').textContent = 'Drag to turn it. Pinch to zoom, drag with two fingers to move it.';
+if (ITC.coarse && ITC.coarse.matches) $('#m3d-sub').textContent = 'Drag to turn it. Pinch to zoom, drag with two fingers to move it. Tap a part to go inside it.';
 const stage = $('#m3d-stage'), msg = $('#m3d-msg'), note = $('#m3d-note'), B = k => dlg.querySelector(`[data-m3d="${k}"]`);
 const press = (k, on) => B(k).setAttribute('aria-pressed', on ? 'true' : 'false');
 
@@ -138,7 +144,7 @@ function load(){
     viewer = mod.createViewer(stage, $('#m3d-labels'), {
       reduce: () => reduceQ.matches,
       nameOf: name,
-      onLabel: id => { dlg.close(); track('model3d_part', id); if (id !== ITC.cur()) ITC.go(id); },
+      onLabel: (id, l) => part(id, l),
       onAuto: on => press('turn', on),
       onOpen: on => { press('open', on); B('open').lastChild.textContent = on ? 'Put it together' : 'Open it up'; },
       onShown: n => { note.hidden = !(info && info.insideOnly && n === 0 && B('labels').getAttribute('aria-pressed') === 'true'); },
@@ -147,9 +153,55 @@ function load(){
   });
   return loading;
 }
-async function open(id){
+/* the models from the computer down to this one (each the part of the one before), for the trail */
+function chain(id){
+  const c = [];
+  for (let p = id; p; p = N[p] && N[p].parent) if (has(p)) c.unshift(p);
+  return c.length ? c : [id];
+}
+let trail = [];
+function head(id){
   $('#m3d-title').textContent = '3D view: ' + name(id);
   stage.setAttribute('aria-label', `3D model of the ${name(id)}`);
+  const t = $('#m3d-trail');
+  t.hidden = trail.length < 2;
+  t.innerHTML = trail.map((m, i) => i < trail.length - 1
+    ? `<button type="button" data-i="${i}" title="Back out to the ${esc(name(m))}">${esc(name(m))}</button><span aria-hidden="true">›</span>`
+    : `<b aria-current="location">${esc(name(m))}</b>`).join('');
+  const pg = $('#m3d-page');
+  pg.hidden = id === ITC.cur();
+  pg.textContent = `Open the ${lower(id)} page`;
+}
+function settle(i){
+  info = i;
+  press('open', false); B('open').lastChild.textContent = 'Open it up';
+  B('open').hidden = !info.hasOpen;
+  B('labels').hidden = !info.labels;
+  note.hidden = true;
+}
+/* a part clicked in the model (or its label): into its own model, if it has one; otherwise its page */
+async function part(id, l){
+  if (has(id) && id !== showing && viewer && !viewer.busy()){
+    track('model3d_enter', id);
+    trail = trail.indexOf(id) >= 0 ? trail.slice(0, trail.indexOf(id) + 1) : trail.concat(id);
+    showing = id; head(id);
+    settle(await viewer.enter(id, l));
+    return;
+  }
+  dlg.close(); track('model3d_part', id); if (id !== ITC.cur()) ITC.go(id);
+}
+/* back out along the trail, to model number i */
+async function back(i){
+  if (!viewer || viewer.busy() || i >= trail.length - 1) return;
+  const from = trail[i + 1], to = trail[i];
+  track('model3d_leave', to);
+  trail = trail.slice(0, i + 1); showing = to; head(to);
+  settle(await viewer.leave(to, from));
+}
+$('#m3d-trail').addEventListener('click', e => { const b = e.target.closest('button[data-i]'); if (b) back(+b.dataset.i); });
+$('#m3d-page').addEventListener('click', () => { const id = showing; dlg.close(); track('model3d_part', id); if (id && id !== ITC.cur()) ITC.go(id); });
+async function open(id){
+  trail = chain(id); head(id);
   B('open').hidden = true; note.hidden = true;
   if (!dlg.open) dlg.showModal();
   stage.focus({preventScroll: true});
@@ -163,11 +215,8 @@ async function open(id){
   const focus = ITC.cur() !== id ? ITC.cur() : null;
   if (showing !== id || focus){
     await new Promise(r => requestAnimationFrame(r));                 /* the window has its size now */
-    press('open', false); B('open').lastChild.textContent = 'Open it up';
-    info = viewer.show(id, focus); showing = focus ? null : id;
+    settle(viewer.show(id, focus)); showing = id;
   } else viewer.reset();
-  B('open').hidden = !info.hasOpen;
-  B('labels').hidden = !info.labels;
   const turn = !reduceQ.matches;
   viewer.setAuto(turn); press('turn', turn);
   viewer.start();

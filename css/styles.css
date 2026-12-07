@@ -474,10 +474,19 @@ dialog.vd::backdrop{background:rgba(0,0,0,.72);backdrop-filter:blur(8px);-webkit
 .dv-bar .dv-run.is-stop svg{display:none}
 .dv-bar:not(.running) .pw-ctrl .pw-ic:not(.sfx-btn){display:none}
 .pw-btn.sfx-btn.is-off{color:var(--ink-3)}
-.sfx-pop{position:fixed;z-index:1000;display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px 6px 6px;border-radius:12px;
+.pw-btn.sfx-btn{position:relative}
+.sfx-badge{position:absolute;right:-5px;top:-7px;font:700 9.5px/1 var(--font-ui);padding:2px 3px;border-radius:5px;background:var(--accent);color:var(--on-accent);pointer-events:none}
+.sfx-pop{position:fixed;z-index:1000;display:flex;align-items:stretch;gap:6px;padding:8px 6px;border-radius:12px;
   background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow),0 12px 30px -12px rgba(0,0,0,.35);color:var(--ink)}
 .sfx-pop[hidden]{display:none}
-.sfx-pop.below{flex-direction:column-reverse;padding:6px 6px 10px}
+.sfx-vol{display:flex;flex-direction:column;align-items:center;gap:8px;padding-top:2px}
+.sfx-pop.below .sfx-vol{flex-direction:column-reverse;padding:0 0 2px}
+/* the voice's speed (sfx.js): a column of choices beside the volume, the chosen one highlighted */
+.sfx-speed{display:flex;flex-direction:column;justify-content:center;gap:3px;padding-left:6px;border-left:1px solid var(--line)}
+.sfx-lbl{font:700 10.5px var(--font-ui);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3);text-align:center;padding:0 0 3px}
+.sfx-sp{font:600 12.5px var(--font-ui);color:var(--ink-2);background:none;border:1px solid transparent;border-radius:8px;padding:5px 8px;min-width:50px;cursor:pointer;transition:background .15s,color .15s}
+.sfx-sp:hover{background:var(--surface-2);color:var(--ink)}
+.sfx-sp[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
 .sfx-pop .pw-btn{width:32px;height:32px}
 .sfx-pop .pw-btn svg{width:15px;height:15px}
 /* vertical: bottom is 0, top is 100 */
@@ -1369,6 +1378,20 @@ dialog.m3d{width:min(1120px,calc(100vw - 24px));max-height:calc(100vh - 24px);ov
   background:radial-gradient(ellipse at 50% 32%, var(--surface) 0%, var(--surface-2) 48%, var(--bg) 100%);border:1px solid var(--line-2)}
 .m3d-stage:focus-visible{box-shadow:inset 0 0 0 2px var(--accent)}
 .m3d-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab}
+/* going into a part or back out (3d/viewer.js): the old model blurs away near the end of the flight, the new one comes in clear */
+.m3d-canvas,.m3d-labels{transition:opacity .32s ease,filter .32s ease}
+.m3d-stage.m3d-fade .m3d-canvas{opacity:0;filter:blur(8px)}
+.m3d-stage.m3d-fade .m3d-labels{opacity:0}
+.m3d-lab.hot span{border-color:var(--accent);color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft),0 4px 12px -6px rgba(0,0,0,.45)}
+.m3d-lab.hot i{transform:scale(1.25)}
+/* the trail of models (Computer › CPU › ALU), above the title */
+.m3d-trail{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin:0 0 4px;font-size:var(--fs-1);color:var(--ink-3)}
+.m3d-trail[hidden]{display:none}
+.m3d-trail button{font:inherit;color:var(--accent);background:none;border:0;padding:2px 4px;margin:0 -4px;border-radius:6px;cursor:pointer}
+.m3d-trail button:hover{text-decoration:underline}
+.m3d-trail b{color:var(--ink-2);font-weight:600}
+.m3d .dlg-head .m3d-page{margin-left:auto;margin-right:8px;align-self:center}
+.m3d .dlg-head .m3d-page[hidden]{display:none}
 .m3d-canvas:active{cursor:grabbing}
 .m3d-labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .m3d-lab{position:absolute;left:0;top:0;margin:-6px 0 0 -6px;display:flex;align-items:center;gap:6px;padding:0;border:0;background:none;color:var(--lbl-ink);
@@ -1396,7 +1419,7 @@ dialog.m3d{width:min(1120px,calc(100vw - 24px));max-height:calc(100vh - 24px);ov
   .m3d-bar .btn{padding:0 10px}
   .m3d-hint{display:none}
 }
-@media (prefers-reduced-motion: reduce){.m3d-lab{transition:none}}
+@media (prefers-reduced-motion: reduce){.m3d-lab,.m3d-canvas,.m3d-labels{transition:none}}
 
 /* the small boxes at the top left of a part's picture: a still of its 3D model and its first real photo
    (js/model3d.js). Not on the home page or phones, where the buttons in the bar under the picture do this;

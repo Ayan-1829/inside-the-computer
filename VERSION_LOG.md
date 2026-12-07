@@ -16,6 +16,7 @@ From 8.0.0 on, work is done in the `v8` folder. The `v7` folder keeps the site a
 
 | Version | Date (UTC) | Delivered | Main change |
 |---|---|---|---|
+| 8.10.0 | 2026-12-07 | — | A speed choice (0.5× to 1.5×) for the narrator's voice; the rating question after 25 pages or 10 minutes; clicking a part in a 3D view flies into its own 3D model (with a trail back out), and new 3D models inside the chips: ALU, logic unit, registers, cache, control unit, DRAM chip |
 | 8.9.0 | 2026-12-03 | — | The 3D models open up with every part in its own space, and have many more parts; each part's video is a 3D animation about the computer part (the speakers' phone-speaker video replaced), and all 213 videos rechecked; the analytics reports list every country, city and visitor instead of the first 60 |
 | 8.8.3 | 2026-11-28 | — | A video box (the part's YouTube video) under the real photos box; the boxes spread evenly down the left side, sized from the picture so they grow in full screen |
 | 8.8.2 | 2026-11-28 | — | In full screen the bar (Real photos, the instruction, 3D view and the "How it works" controls) shows along the picture's bottom; a new photo of a desktop computer for the home page |
@@ -119,6 +120,44 @@ From 8.0.0 on, work is done in the `v8` folder. The `v7` folder keeps the site a
 ---
 
 ## Versions
+
+### 8.10.0: Voice speed, a later rating question, and going into the parts in 3D
+
+**Prompt** (2026-12-07 02:58:13 (08:58:13)):
+> Making the speed of the voice over speaker adjustable, for better understanding pace.
+>
+> Show the rating a bit later after 25 page view 0r 10 minutes.
+>
+> These are the suggesstion from a viewer. make it interactive and push the changes.
+
+**Prompt** (2026-12-07 03:00:53 (09:00:53)):
+> Also, when we click any part in 3D, take it to the 3D specific page. For example, if anyone clicks mouse in 3D computer view at home, it should take to the 3D view of the mouse. (Add transition annimation in between to look like zooming and going inside). Add more 3D view of the components like (CPU, inside cpu, etc)
+
+**Changes**
+- **Voice speed** (a viewer's suggestion). The speaker button in the "How it works" and power-on controls now opens a panel with two columns: the volume as before, and the narrator's **speed**: 1.5×, 1.25×, 1× (normal), 0.75× and 0.5×, the chosen one highlighted.
+  - The speed is remembered in this browser (`itc-voice-speed`, like the volume) and applies to every animation, including the voices at the microphone and from the speakers.
+  - A change is heard from the next sentence: the narration is now spoken one piece at a time, each started when the one before ends, so the new speed applies without stopping the step. Each piece's time limit grows when the voice is slower, and waits while the animation is paused.
+  - When nothing is being read and no animation is playing, the narrator says a short sentence at the new speed, so it can be heard at once.
+  - When the speed isn't 1×, the speaker button carries a small badge with it (for example "0.75×"); its tooltip says the volume and the speed. The privacy notes list the speed among the settings kept in the browser.
+- **The rating question comes later**: after 25 pages or 10 minutes in a visit (it was 15 pages or 5 minutes). The privacy notes and the README say so.
+- **Going into the parts in 3D.** In the 3D view, a click on a part, on the part itself or its label, now flies into it. The camera moves in towards the part, the picture blurs away, and the part's own model comes in from close up, pulling back to its usual view. From the home page's computer, a click on the mouse shows the mouse's 3D model.
+  - A **trail** above the title (*Computer › CPU › ALU*) shows where you are. A click on an earlier name flies back out, and the bigger model arrives centred on the part you came from, pulling back to show the whole.
+  - Hovering a part shows a pointing hand and lights its label. A drag still turns the model; only a click without a drag goes in.
+  - A part without a model of its own opens its page, as labels did before. The new **Open the … page** button in the window's header opens the page of the model being shown.
+  - A trail click cuts an arrival short, so you never have to wait for it. With reduced motion the models change at once, without flying.
+- **New 3D models inside the chips**, each reached by going into the CPU (or the RAM), and each with its own 3D box on its page:
+  - **ALU**: operand registers A and B (16 bits each, lit when 1), the adder with its carry rippling along it, the logic unit, shifter, comparator, operation decoder, result multiplexer and the flags. It also has copper buses, data moving along them, and a layer of copper wiring that lifts off when opened up.
+  - **Logic unit**: the seven gates (AND, OR, NOT, NAND, NOR, XOR, XNOR) as their symbols, working. Their inputs step through 00, 01, 10 and 11, and each output lights by its truth table. Opened up, each symbol lifts off its transistors (two to eight, p-type and n-type in two rows).
+  - **Registers**: the eight registers of the 8086 (AX to SP), 16 flip-flops each, with the write port and two read ports. Now and then a register is written and its bits change. Opened up, the registers spread apart.
+  - **Cache**: four cores, each with its L1 and L2 caches, the shared L3 and the tag array. Opened up, each level rises to its own height, so the hierarchy shows.
+  - **Control unit**: the program counter counting up, the instruction register, the decoder, the microcode ROM, the clock input, and control lines fanning out to the ALU, registers, memory and bus with pulses on them.
+  - **DRAM chip**: the black package, which lifts off to show the die. Inside are eight banks of cells, each with its row decoder and sense amplifiers, the column decoder and I/O, the control logic, and the data pins.
+  - The video box on these pages, and on the parts drawn in their pictures, opens Branch Education's 3D video of the CPU (or, for the DRAM chip, of computer memory).
+- Checked:
+  - The speed panel in the light and dark themes. A stand-in speech engine confirmed that the sentence after a change is read at the new speed (0.75 × 1.11), and that the choice is kept after a reload.
+  - In the 3D view: Computer › Mouse and back, Computer › CPU › ALU › Logic unit and back to the CPU, and clicks on the keyboard and the monitor themselves.
+  - The six new models closed and opened up. Their pages show the boxes without covering the drawing.
+  - No errors. All 224 pages build. The 8086 checks, the example programs and the speech test pass.
 
 ### 8.9.0: 3D models opened up wide and more detailed; 3D videos about the computer; full lists in the analytics
 
